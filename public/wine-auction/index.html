@@ -427,7 +427,7 @@
       the screen edge on any viewport under 1140px, and sat 56px wider than
       every other section on wide ones.
    2. Grid items default to min-width:auto, so long unbreakable strings
-      (marcin@premiumwinedelivery.com, "TEXSOM Shipments") forced the two
+      (info@premiumwinedelivery.com, "TEXSOM Shipments") forced the two
       footer tracks wider than the screen - 114px of overflow on a phone.
    3. Justified text with auto hyphens is fine in a wide column and awful in
       a 218px one, so it reverts to ragged-right on small screens. */
@@ -444,7 +444,7 @@ footer a[href^="mailto:"],footer a[href^="tel:"]{overflow-wrap:anywhere}
 
 /* ---- footer contact column, date field, nav breakpoint ------------------
    4. The contact column was a plain 1fr, narrower than the email address, so
-      "marcin@premiumwinedelivery.com" broke mid-word. Sizing that one track to
+      "info@premiumwinedelivery.com" broke mid-word. Sizing that one track to
       its content keeps it on a single line at every width; the other three
       share whatever is left. break-word (not anywhere) means it will still
       break rather than overflow if a screen is ever too narrow for it.
@@ -506,14 +506,14 @@ body:has(#quote.page.show) .sticky-cta{display:none}
     "height": 314
   },
   "telephone": "+1-214-560-2501",
-  "email": "marcin@premiumwinedelivery.com",
+  "email": "info@premiumwinedelivery.com",
   "priceRange": "$$",
   "foundingDate": "2016",
   "slogan": "Wine logistics, end to end",
   "contactPoint": {
     "@type": "ContactPoint",
     "contactType": "customer service",
-    "email": "marcin@premiumwinedelivery.com",
+    "email": "info@premiumwinedelivery.com",
     "telephone": "+1-214-560-2501",
     "areaServed": "US-TX",
     "availableLanguage": "English"
@@ -844,7 +844,7 @@ body:has(#quote.page.show) .sticky-cta{display:none}
       <div>
         <p class="foot-h">Contact</p>
         <p>3323 Garden Brook Dr<br>Farmers Branch, TX 75234</p>
-        <a href="mailto:marcin@premiumwinedelivery.com">marcin@premiumwinedelivery.com</a>
+        <a href="mailto:info@premiumwinedelivery.com">info@premiumwinedelivery.com</a>
         <a href="tel:+12145602501">(214) 560-2501</a>
       </div>
     </div>
@@ -1151,7 +1151,7 @@ body:has(#quote.page.show) .sticky-cta{display:none}
     if (!/^[A-Za-z0-9._\-\/]{3,40}$/.test(num)) {
       showMsg('err', 'That does not look like a tracking number',
         'Check the delivery notification we sent you by email or text message, or ' +
-        '<a href="mailto:marcin@premiumwinedelivery.com">email marcin@premiumwinedelivery.com</a>.');
+        '<a href="mailto:info@premiumwinedelivery.com">email info@premiumwinedelivery.com</a>.');
       no.focus();
       return false;
     }
@@ -1193,7 +1193,7 @@ body:has(#quote.page.show) .sticky-cta{display:none}
           // A rendering bug is not a connection problem. Say so honestly
           // rather than blaming the network.
           showMsg('err', 'We found your shipment but could not display it',
-            'Please email <a href="mailto:marcin@premiumwinedelivery.com">marcin@premiumwinedelivery.com</a> and we will send the details.');
+            'Please email <a href="mailto:info@premiumwinedelivery.com">info@premiumwinedelivery.com</a> and we will send the details.');
         }
         return;
       }
@@ -1211,18 +1211,18 @@ body:has(#quote.page.show) .sticky-cta{display:none}
       }
       if (out.status === 429) {
         showMsg('err', 'Too many lookups',
-          'Please wait a minute and try again, or <a href="mailto:marcin@premiumwinedelivery.com">email marcin@premiumwinedelivery.com</a>.');
+          'Please wait a minute and try again, or <a href="mailto:info@premiumwinedelivery.com">email info@premiumwinedelivery.com</a>.');
         return;
       }
       if (out.status === 404) {
         showMsg('info', 'We could not find that shipment',
           'Check the number, and if you were asked for an email or phone make sure it matches the order. ' +
           'Newly booked shipments can take a little while to appear. Still stuck? ' +
-          '<a href="mailto:marcin@premiumwinedelivery.com">Email marcin@premiumwinedelivery.com</a>.');
+          '<a href="mailto:info@premiumwinedelivery.com">Email info@premiumwinedelivery.com</a>.');
         return;
       }
       showMsg('err', 'Tracking is temporarily unavailable',
-        'Please try again shortly, or <a href="mailto:marcin@premiumwinedelivery.com">email marcin@premiumwinedelivery.com</a>.');
+        'Please try again shortly, or <a href="mailto:info@premiumwinedelivery.com">email info@premiumwinedelivery.com</a>.');
     }).catch(function(){
       trackFallbackShow();
       showMsg('info', 'Live tracking is not connected yet',
@@ -1239,7 +1239,7 @@ body:has(#quote.page.show) .sticky-cta{display:none}
 
   // ---- Quote form.
   // The quote form posts straight to Formspree, which emails
-  // marcin@premiumwinedelivery.com.
+  // info@premiumwinedelivery.com.
   // Submitted with fetch so the visitor never leaves the site: Formspree
   // returns JSON instead of its own thank-you page when asked for it. If fetch
   // is unavailable the browser falls back to the plain POST in the form's
@@ -1402,7 +1402,7 @@ body:has(#quote.page.show) .sticky-cta{display:none}
     var body = quoteSummary(form);
     var subject = 'Quote request - ' +
       ([qf(form,'First name'), qf(form,'Last name')].filter(Boolean).join(' ') || qf(form,'email'));
-    var href = 'mailto:marcin@premiumwinedelivery.com?subject=' +
+    var href = 'mailto:info@premiumwinedelivery.com?subject=' +
       encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
     var ok = document.getElementById('formOk');
     if (!ok) { window.location.href = href; return; }
@@ -1489,11 +1489,11 @@ body:has(#quote.page.show) .sticky-cta{display:none}
         var msg = (j && j.errors && j.errors.length)
           ? j.errors.map(function(x){ return x.message; }).join(' ')
           : 'Something went wrong sending the form.';
-        quoteSay(msg + ' Please email marcin@premiumwinedelivery.com and we will pick it up.', true);
+        quoteSay(msg + ' Please email info@premiumwinedelivery.com and we will pick it up.', true);
       });
     }).catch(function(){
       quoteSay('The form could not be sent just now. Please email ' +
-               'marcin@premiumwinedelivery.com and we will pick it up.', true);
+               'info@premiumwinedelivery.com and we will pick it up.', true);
     }).then(function(){
       if (btn) { btn.disabled = false; btn.textContent = label; }
       // a token is single-use: hand the customer a fresh one for any retry

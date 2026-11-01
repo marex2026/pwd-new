@@ -79,7 +79,7 @@ export async function onRequestPost({ request, env }) {
       '<h1>We could not send that quote request</h1>' +
       '<p>The form needs JavaScript enabled to complete its spam check. ' +
       'Please enable it and try again, or email ' +
-      '<a href="mailto:marcin@premiumwinedelivery.com">marcin@premiumwinedelivery.com</a> ' +
+      '<a href="mailto:info@premiumwinedelivery.com">info@premiumwinedelivery.com</a> ' +
       'or call <a href="tel:+12145602501">(214) 560-2501</a> and we will take the details directly.</p>' +
       '<p><a href="/request-a-quote/">Back to the quote form</a></p>' +
       '</div></body></html>',
@@ -114,7 +114,7 @@ export async function onRequestPost({ request, env }) {
         error: v.reason,
         message: expired
           ? 'That verification expired. Please try sending again.'
-          : 'We could not verify this submission. Please try again, or email marcin@premiumwinedelivery.com.',
+          : 'We could not verify this submission. Please try again, or email info@premiumwinedelivery.com.',
       }, expired ? 400 : 403);
     }
   }
@@ -133,7 +133,7 @@ export async function onRequestPost({ request, env }) {
 }
 
 async function sendToFormspree(endpoint, payload) {
-  const failed = 'The form could not be sent just now. Please email marcin@premiumwinedelivery.com and we will pick it up.';
+  const failed = 'The form could not be sent just now. Please email info@premiumwinedelivery.com and we will pick it up.';
   const t = withTimeout(UPSTREAM_TIMEOUT_MS);
   try {
     const r = await fetch(endpoint, {
