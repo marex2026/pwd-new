@@ -5,9 +5,15 @@
 // the submission on. Bots that scrape the page find this endpoint, not the
 // Formspree one, and cannot pass without a real token.
 //
-// Env: TURNSTILE_SECRET (required), FORMSPREE_ENDPOINT (optional override).
+// Every request that passes is also kept in the PWD app (see saveLead), so a
+// request is lost only if Formspree AND the app both fail.
+//
+// Env: TURNSTILE_SECRET (required), FORMSPREE_ENDPOINT (optional override),
+//      LEAD_INGEST_SECRET (the PWD app's key; without it there is no app copy),
+//      LEAD_INGEST_URL (optional override).
 
 const FORMSPREE_DEFAULT = 'https://formspree.io/f/mjybeoad';
+const LEAD_INGEST_DEFAULT = 'https://roqnnpqvhptbkmnigjyr.supabase.co/functions/v1/website-lead';
 const VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const UPSTREAM_TIMEOUT_MS = 8000;
 const MAX_BODY_BYTES = 64 * 1024;
@@ -73,7 +79,7 @@ export async function onRequestPost({ request, env }) {
       '<h1>We could not send that quote request</h1>' +
       '<p>The form needs JavaScript enabled to complete its spam check. ' +
       'Please enable it and try again, or email ' +
-      '<a href="mailto:info@premiumwinedelivery.com">info@premiumwinedelivery.com</a> ' +
+      '<a href="mailto:marcin@premiumwinedelivery.com">marcin@premiumwinedelivery.com</a> ' +
       'or call <a href="tel:+12145602501">(214) 560-2501</a> and we will take the details directly.</p>' +
       '<p><a href="/request-a-quote/">Back to the quote form</a></p>' +
       '</div></body></html>',
@@ -108,7 +114,7 @@ export async function onRequestPost({ request, env }) {
         error: v.reason,
         message: expired
           ? 'That verification expired. Please try sending again.'
-          : 'We could not verify this submission. Please try again, or email info@premiumwinedelivery.com.',
+          : 'We could not verify this submission. Please try again, or email marcin@premiumwinedelivery.com.',
       }, expired ? 400 : 403);
     }
   }
@@ -118,7 +124,16 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'no_email', message: 'Please enter a valid email address.' }, 400);
   }
 
-  const endpoint = env.FORMSPREE_ENDPOINT || FORMSPREE_DEFAULT;
+  const fs = await sendToFormspree(env.FORMSPREE_ENDPOINT || FORMSPREE_DEFAULT, payload);
+  const saved = await saveLead(env, payload, fs, request);
+  // Kept by the app counts as sent: when Formspree did not take it, the app has
+  // already emailed Marcin the request itself.
+  if (fs.ok || saved) return json({ ok: true });
+  return json({ error: fs.error, message: fs.message }, fs.httpStatus);
+}
+
+async function sendToFormspree(endpoint, payload) {
+  const failed = 'The form could not be sent just now. Please email marcin@premiumwinedelivery.com and we will pick it up.';
   const t = withTimeout(UPSTREAM_TIMEOUT_MS);
   try {
     const r = await fetch(endpoint, {
@@ -127,22 +142,51 @@ export async function onRequestPost({ request, env }) {
       body: JSON.stringify(payload),
       signal: t.signal,
     });
-    if (r.ok) return json({ ok: true });
+    if (r.ok) return { ok: true, status: r.status };
 
     let detail = '';
     try {
       const d = await r.json();
       detail = (d && d.errors || []).map((x) => x.message).join(' ');
     } catch { /* non-JSON error body */ }
-    return json({
-      error: 'upstream',
-      message: detail || 'The form could not be sent just now. Please email info@premiumwinedelivery.com and we will pick it up.',
-    }, 502);
+    // Formspree's wording ("Form over quota") is for us, not the customer, and
+    // would leave them with no address to write to.
+    console.warn('Formspree refused: HTTP ' + r.status + (detail ? ' - ' + detail : ''));
+    return { ok: false, status: r.status, httpStatus: 502, error: 'upstream', message: failed };
   } catch (e) {
-    return json({
-      error: e && e.name === 'AbortError' ? 'upstream_timeout' : 'upstream_error',
-      message: 'The form could not be sent just now. Please email info@premiumwinedelivery.com and we will pick it up.',
-    }, 504);
+    const timedOut = e && e.name === 'AbortError';
+    return { ok: false, status: null, httpStatus: 504, error: timedOut ? 'upstream_timeout' : 'upstream_error', message: failed };
+  } finally {
+    t.done();
+  }
+}
+
+// The second copy. Formspree's own spam filter filed real requests as spam for
+// weeks in 2026 and told nobody, and its free plan forgets them after 30 days.
+// The PWD app keeps each one, and emails it to Marcin when Formspree did not
+// take it. Returns true when the app has it.
+async function saveLead(env, payload, fs, request) {
+  if (!env.LEAD_INGEST_SECRET) {
+    console.warn('LEAD_INGEST_SECRET is not set - no PWD app copy of this request');
+    return false;
+  }
+  const t = withTimeout(UPSTREAM_TIMEOUT_MS);
+  try {
+    const r = await fetch(env.LEAD_INGEST_URL || LEAD_INGEST_DEFAULT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-lead-key': env.LEAD_INGEST_SECRET },
+      body: JSON.stringify({
+        payload,
+        formspree: { ok: fs.ok, status: fs.status },
+        country: request.headers.get('CF-IPCountry') || null,
+      }),
+      signal: t.signal,
+    });
+    if (!r.ok) console.warn('PWD app refused the copy: HTTP ' + r.status);
+    return r.ok;
+  } catch (e) {
+    console.warn('PWD app copy failed: ' + (e && e.name));
+    return false;
   } finally {
     t.done();
   }
